@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>محاسبي</title>
+<style>
+:root{--bg:#F4F1EA;--card:#fff;--ink:#12302E;--mut:#6E7F7D;--pri:#0B3D3A;--gold:#E7B84B;--in:#1E9E6A;--out:#D2523C;--ln:#E6E1D5}
+@media(prefers-color-scheme:dark){:root{--bg:#0E1A19;--card:#162726;--ink:#EAF2F0;--mut:#8DA3A0;--ln:#233836;--pri:#0B3D3A}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:80px}
+header{background:var(--pri);color:#fff;padding:28px 20px 56px;border-radius:0 0 28px 28px}
+header small{opacity:.75;font-size:13px}
+.tot{font-size:34px;font-weight:800;margin:4px 0 0;letter-spacing:.5px}
+.sum{display:flex;gap:10px;margin:-36px 16px 8px}
+.sum div{flex:1;background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:0 4px 14px #0001}
+.sum b{display:block;font-size:17px;margin-top:2px}.in{color:var(--in)}.out{color:var(--out)}
+.sum small{color:var(--mut);font-size:12px}
+main{padding:8px 16px}
+.pot{background:var(--card);border-radius:18px;padding:14px;margin:10px 0;display:flex;gap:12px;align-items:center;box-shadow:0 2px 8px #0000000d}
+.ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;flex:none}
+.pot .m{flex:1;min-width:0}.pot h3{margin:0;font-size:16px}.pot .b{font-weight:800;font-size:16px;white-space:nowrap}
+.bar{height:6px;background:var(--ln);border-radius:9px;margin-top:7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
+.empty{text-align:center;color:var(--mut);padding:50px 20px;line-height:1.9}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);display:flex;border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:10px 0;font-size:12px;color:var(--mut);font-family:inherit}
+nav button span{display:block;font-size:20px}nav .on{color:var(--pri);font-weight:700}
+@media(prefers-color-scheme:dark){nav .on{color:var(--gold)}}
+.fab{position:fixed;bottom:84px;left:18px;width:56px;height:56px;border-radius:50%;background:var(--gold);border:0;font-size:30px;color:var(--pri);box-shadow:0 6px 16px #0005;z-index:5}
+#sh{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;z-index:10}
+#sh .p{background:var(--card);width:100%;max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px}
+h2{margin:0 0 12px;font-size:19px}
+input,select,textarea{width:100%;padding:13px;border:1.5px solid var(--ln);border-radius:12px;background:var(--bg);color:var(--ink);font-size:16px;margin:5px 0;font-family:inherit}
+.btn{border:0;border-radius:12px;padding:13px;font-size:15px;font-weight:700;font-family:inherit;background:var(--pri);color:#fff;width:100%;margin-top:6px}
+.btn.g{background:var(--gold);color:var(--pri)}.btn.r{background:var(--out)}.btn.l{background:var(--ln);color:var(--ink)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.tx{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--ln)}
+.tx .m{flex:1;min-width:0}.tx .m b{font-size:14px}.tx .m small{display:block;color:var(--mut);font-size:12px}
+.tx button{border:0;background:none;color:var(--mut);font-size:16px}
+.em{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.em span{font-size:22px;padding:6px 9px;border-radius:12px;border:2px solid transparent;background:var(--bg)}.em .s{border-color:var(--gold)}
+</style></head><body>
+<div id="app"></div><div id="sh" onclick="if(event.target==this)cl()"><div class="p" id="shc"></div></div>
+<nav><button id="n0" onclick="tab(0)"><span>👛</span>المحافظ</button><button id="n1" onclick="tab(1)"><span>🧾</span>السجل</button><button id="n2" onclick="tab(2)"><span>⚙️</span>الإعدادات</button></nav>
+<script>
+const $=s=>document.querySelector(s),K='mohasebi';
+let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+S=S||{cur:'ر.س',pots:[]};let T=0,q='',ic='💰';
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}},id=()=>Date.now()+Math.random().toString(36).slice(2,6);
+const bal=p=>p.tx.reduce((s,x)=>s+(x.t=='in'?x.a:-x.a),0);
+const f=n=>n.toLocaleString('en',{maximumFractionDigits:2})+' '+S.cur;
+const COL=['#CFE8DD','#F6E3B0','#F7D1C9','#D3E0F5','#E5D6F2','#DDEBC4'];
+const P=i=>S.pots.find(p=>p.id==i),esc=s=>(s||'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+const dt=d=>new Date(d).toLocaleDateString('ar',{day:'numeric',month:'short',year:'numeric'});
+function sh(h){$('#shc').innerHTML=h;$('#sh').style.display='flex'}function cl(){$('#sh').style.display='none'}
+window.goBack=()=>{if($('#sh').style.display=='flex'){cl();return true}if(T){tab(0);return true}return false};
+function tab(t){T=t;q='';render()}
+function render(){
+ [0,1,2].forEach(i=>$('#n'+i).className=T==i?'on':'');
+ const A=$('#app');
+ if(T==0){
+  const tot=S.pots.reduce((s,p)=>s+bal(p),0),m0=new Date();m0.setDate(1);m0.setHours(0,0,0,0);
+  let i=0,o=0;S.pots.forEach(p=>p.tx.forEach(x=>{if(x.d>=m0&&!x.tr){x.t=='in'?i+=x.a:o+=x.a}}));
+  A.innerHTML=`<header><small>إجمالي الرصيد</small><div class="tot">${f(tot)}</div></header>
+  <div class="sum"><div><small>دخل هذا الشهر</small><b class="in">${f(i)}</b></div><div><small>مصروف هذا الشهر</small><b class="out">${f(o)}</b></div></div>
+  <main>${S.pots.length?S.pots.map((p,k)=>{const b=bal(p),pc=p.goal?Math.max(0,Math.min(100,b/p.goal*100)):0;
+  return `<div class="pot" onclick="op('${p.id}')"><div class="ic" style="background:${COL[k%6]}">${p.ic}</div><div class="m"><h3>${esc(p.name)}</h3>${p.goal?`<div class="bar"><i style="width:${pc}%"></i></div><small style="color:var(--mut)">${Math.round(pc)}% من ${f(p.goal)}</small>`:''}</div><div class="b ${b<0?'out':''}">${f(b)}</div></div>`}).join(''):`<div class="empty">👛<br>لا توجد محافظ بعد.<br>اضغط + لإضافة أول مبلغ</div>`}</main>
+  <button class="fab" onclick="np()">+</button>`
+ }else if(T==1){
+  const all=[];S.pots.forEach(p=>p.tx.forEach(x=>all.push({...x,p})));
+  all.sort((a,b)=>b.d-a.d);const L=all.filter(x=>!q||((x.n||'')+x.p.name).includes(q));
+  A.innerHTML=`<header><small>سجل العمليات</small><div class="tot">${all.length} عملية</div></header><main><input placeholder="🔍 بحث بالملاحظة أو المحفظة" value="${esc(q)}" oninput="q=this.value;lst()" style="margin-top:-24px;position:relative;box-shadow:0 4px 14px #0001"><div id="l"></div></main>`;lst(L)
+ }else{
+  A.innerHTML=`<header><small>الإعدادات</small><div class="tot">محاسبي</div></header><main style="padding-top:16px">
+  <label>رمز العملة</label><input value="${esc(S.cur)}" onchange="S.cur=this.value||'ر.س';save();render()">
+  <button class="btn g" onclick="ex()">نسخة احتياطية (تصدير)</button><button class="btn l" onclick="im()">استعادة (استيراد)</button>
+  <button class="btn r" onclick="if(confirm('حذف كل البيانات نهائياً؟')){S={cur:S.cur,pots:[]};save();tab(0)}">حذف كل البيانات</button>
+  <p class="empty" style="padding:20px">تُحفظ بياناتك على جهازك فقط، دون إنترنت.</p></main>`}
+}
+function lst(L){if(!L){const all=[];S.pots.forEach(p=>p.tx.forEach(x=>all.push({...x,p})));all.sort((a,b)=>b.d-a.d);L=all.filter(x=>!q||((x.n||'')+x.p.name).includes(q))}
+ $('#l').innerHTML=L.length?L.slice(0,200).map(x=>txr(x,x.p)).join(''):'<div class="empty">لا نتائج</div>'}
+function txr(x,p){return `<div class="tx"><div class="ic" style="width:38px;height:38px;font-size:17px;background:var(--bg)">${x.t=='in'?'⬇️':'⬆️'}</div><div class="m"><b>${esc(x.n)||(x.t=='in'?'إيداع':'سحب')}</b><small>${esc(p.name)} • ${dt(x.d)}</small></div><b class="${x.t=='in'?'in':'out'}">${x.t=='in'?'+':'−'}${f(x.a)}</b><button onclick="dx('${p.id}','${x.id}')">✕</button></div>`}
+function op(i){const p=P(i);if(!p)return;
+ sh(`<h2>${p.ic} ${esc(p.name)}</h2><div class="tot" style="font-size:28px;font-weight:800">${f(bal(p))}</div>
+ <div class="row" style="margin:12px 0"><button class="btn g" onclick="ac('${i}','in')">+ إيداع</button><button class="btn r" onclick="ac('${i}','out')">− سحب</button></div>
+ <button class="btn l" onclick="ac('${i}','tr')">⇄ تحويل لمحفظة أخرى</button>
+ <h2 style="margin-top:18px">العمليات</h2>${p.tx.length?[...p.tx].reverse().slice(0,60).map(x=>txr(x,p)).join(''):'<div class="empty">لا عمليات</div>'}
+ <div class="row" style="margin-top:14px"><button class="btn l" onclick="ep('${i}')">تعديل</button><button class="btn l" onclick="if(confirm('حذف المحفظة وكل عملياتها؟')){S.pots=S.pots.filter(p=>p.id!='${i}');save();cl();render()}">حذف</button></div>`)}
+function ac(i,t){const p=P(i),oth=S.pots.filter(x=>x.id!=i);
+ if(t=='tr'&&!oth.length)return alert('أنشئ محفظة ثانية أولاً');
+ sh(`<h2>${t=='in'?'إيداع في':t=='out'?'سحب من':'تحويل من'} ${esc(p.name)}</h2><small style="color:var(--mut)">الرصيد: ${f(bal(p))}</small>
+ <input id="a" type="number" inputmode="decimal" placeholder="المبلغ" autofocus>
+ ${t=='tr'?`<select id="to">${oth.map(x=>`<option value="${x.id}">${x.ic} ${esc(x.name)}</option>`).join('')}</select>`:''}
+ <input id="n" placeholder="ملاحظة (اختياري) مثل: راتب، طعام، فاتورة">
+ <button class="btn ${t=='in'?'g':''}" onclick="ok('${i}','${t}')">تأكيد</button>`)}
+function ok(i,t){const p=P(i),a=parseFloat($('#a').value),n=$('#n').value.trim();
+ if(!(a>0))return alert('أدخل مبلغاً صحيحاً');
+ if(t!='in'&&a>bal(p)&&!confirm('المبلغ أكبر من الرصيد، سيصبح الرصيد سالباً. متابعة؟'))return;
+ const d=Date.now();
+ if(t=='tr'){const o=P($('#to').value);p.tx.push({id:id(),t:'out',a,n:n||'تحويل إلى '+o.name,d,tr:1});o.tx.push({id:id(),t:'in',a,n:n||'تحويل من '+p.name,d,tr:1})}
+ else p.tx.push({id:id(),t,a,n,d});
+ save();render();op(i)}
+function dx(pi,xi){if(!confirm('حذف هذه العملية؟'))return;const p=P(pi);p.tx=p.tx.filter(x=>x.id!=xi);save();render();if($('#shc').innerHTML.includes('العمليات'))op(pi)}
+function np(){ic='💰';sh(`<h2>مبلغ / محفظة جديدة</h2><input id="nm" placeholder="الاسم (مثل: الادخار، المصروف، السفر)">
+ <input id="a" type="number" inputmode="decimal" placeholder="المبلغ الابتدائي (اختياري)"><input id="g" type="number" inputmode="decimal" placeholder="هدف الادخار (اختياري)">
+ <div class="em">${['💰','🏦','🛒','🏠','🚗','✈️','🎓','💍','🎁','🏥','📱','🍔'].map(e=>`<span class="${e==ic?'s':''}" onclick="ic='${e}';document.querySelectorAll('.em span').forEach(s=>s.className=s.textContent=='${e}'?'s':'')">${e}</span>`).join('')}</div>
+ <button class="btn g" onclick="sv()">حفظ</button>`)}
+function sv(i){const nm=$('#nm').value.trim();if(!nm)return alert('أدخل الاسم');const g=parseFloat($('#g').value)||0;
+ if(i){const p=P(i);p.name=nm;p.goal=g;p.ic=ic}else{const a=parseFloat($('#a').value)||0,p={id:id(),name:nm,ic,goal:g,tx:[]};if(a>0)p.tx.push({id:id(),t:'in',a,n:'رصيد ابتدائي',d:Date.now()});S.pots.push(p)}
+ save();cl();render()}
+function ep(i){const p=P(i);np();ic=p.ic;$('#shc').querySelector('h2').textContent='تعديل المحفظة';$('#nm').value=p.name;$('#g').value=p.goal||'';$('#a').remove();$('#shc').querySelector('.btn').setAttribute('onclick',`sv('${i}')`);document.querySelectorAll('.em span').forEach(s=>s.className=s.textContent==ic?'s':'')}
+function ex(){sh(`<h2>نسخة احتياطية</h2><p>انسخ النص وخزّنه في مكان آمن:</p><textarea rows="8" onfocus="this.select()">${esc(JSON.stringify(S))}</textarea>`)}
+function im(){sh(`<h2>استعادة</h2><p>الصق النسخة الاحتياطية (سيُستبدل كل شيء):</p><textarea id="j" rows="8"></textarea><button class="btn g" onclick="try{const d=JSON.parse($('#j').value);if(!d.pots)throw 0;S=d;save();cl();tab(0)}catch(e){alert('نص غير صالح')}">استعادة</button>`)}
+render();
+</script></body></html>
